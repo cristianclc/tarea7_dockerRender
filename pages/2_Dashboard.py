@@ -1,11 +1,9 @@
 import streamlit as st
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-from streamlit_option_menu import option_menu
 import plotly.express as px
+from streamlit_option_menu import option_menu
 
-
+# --- Ocultar menú lateral original ---
 st.markdown("""
 <style>
     [data-testid="stSidebarNav"] {
@@ -14,14 +12,17 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# --- Menú lateral personalizado ---
 with st.sidebar:
-    selected = option_menu("Menú", 
+    selected = option_menu(
+        "Menú", 
         ["Inicio", "Dashboard", "Mapa"],  
         icons=["house", "bar-chart", "geo-alt"],  
         menu_icon="cast", 
         default_index=1  
     )
 
+# --- Navegación entre páginas ---
 if selected == "Inicio":
     st.switch_page("pages/1_Inicio.py")
 elif selected == "Mapa":
@@ -29,28 +30,34 @@ elif selected == "Mapa":
 else:
     st.set_page_config(page_title="Dashboard", layout="wide", initial_sidebar_state="collapsed")
 
-    #Cargar datos
+    # --- Cargar datos ---
     data = pd.read_csv("data/turismo_nacional.csv")
     data_grouped = data.groupby(['Departamento', 'Destino', 'Temporada'])['Visitantes'].mean().reset_index()  
 
-    #Métricas principales
-    st.title("Estadísticas generales")
+    # --- Título principal ---
+    st.title("Dashboard Interactivo de Turismo en Colombia")
+    st.markdown("Explora las principales métricas, comparaciones y visualizaciones sobre el turismo nacional en Colombia.")
 
-    col1, col2 = st.columns(2)
+    # --- Métricas principales ---
+    st.subheader("Estadísticas Generales")
+    col1, col2, col3 = st.columns(3)
     col1.metric("Departamentos únicos", data_grouped['Departamento'].nunique())
     col2.metric("Destinos únicos", data_grouped['Destino'].nunique())
+    col3.metric("Temporadas únicas", data_grouped['Temporada'].nunique())
 
-    #Estadísticas
     media_visitantes = data_grouped['Visitantes'].mean()
     max_visitantes = data_grouped['Visitantes'].max()
     min_visitantes = data_grouped['Visitantes'].min()
 
     col4, col5, col6 = st.columns(3)
-    col4.metric("Media de visitantes", f"{media_visitantes:.0f}")
-    col5.metric("Máximo visitantes", f"{max_visitantes:.0f}")
-    col6.metric("Mínimo visitantes", f"{min_visitantes:.0f}")
+    col4.metric("Media de visitantes", f"{media_visitantes:,.0f}")
+    col5.metric("Máximo visitantes", f"{max_visitantes:,.0f}")
+    col6.metric("Mínimo visitantes", f"{min_visitantes:,.0f}")
 
-    #Dropdowns
+    st.markdown("---")
+
+    # --- Filtros interactivos ---
+    st.subheader("Análisis por Departamento y Temporada")
     departamentos = data_grouped["Departamento"].unique()
     temporadas = data_grouped["Temporada"].unique()
     destinos = data_grouped["Destino"].unique()
@@ -58,30 +65,28 @@ else:
     departamento_sel = st.selectbox("Selecciona un departamento", departamentos)
     temporada_sel = st.selectbox("Selecciona una temporada", temporadas)
 
-    #Filtrar datos
+    # --- Filtrar datos ---
     data_filtrado = data_grouped[
         (data_grouped["Departamento"] == departamento_sel) &
         (data_grouped["Temporada"] == temporada_sel)
     ]
 
-    #Crear dataframe con todos los destinos, incluso los que no aparecen
+    # Asegurar que se incluyan todos los destinos
     destinos_df = pd.DataFrame({"Destino": destinos})
     data_filtrado = destinos_df.merge(data_filtrado, on="Destino", how="left")
-
-    #Rellenar NaN con valores por defecto
     data_filtrado["Departamento"] = data_filtrado["Departamento"].fillna(departamento_sel)
     data_filtrado["Temporada"] = data_filtrado["Temporada"].fillna(temporada_sel)
     data_filtrado["Visitantes"] = data_filtrado["Visitantes"].fillna(0)
 
-    #Graficar visitantes por destino
+    # --- Gráfico de barras ---
     fig = px.bar(
-    data_filtrado,
-    x="Destino",
-    y="Visitantes",
-    title=f"Visitantes en {departamento_sel} - {temporada_sel}",
-    color="Visitantes",
-    color_continuous_scale="blues",
-    text="Visitantes"
+        data_filtrado,
+        x="Destino",
+        y="Visitantes",
+        title=f"Visitantes en {departamento_sel} - Temporada {temporada_sel}",
+        color="Visitantes",
+        color_continuous_scale="YlGnBu",  
+        text="Visitantes"
     )
 
     fig.update_traces(
@@ -102,26 +107,21 @@ else:
     )
 
     st.plotly_chart(fig, use_container_width=True)
-
-    st.caption("Muestra el número de visitantes por destino en el departamento y temporada seleccionados")
-
-    #Mostrar tabla filtrada
+    st.caption("Muestra el número de visitantes por destino en el departamento y temporada seleccionados.")
     st.dataframe(data_filtrado)
 
-    #BOXPLOT
-    st.title("Boxplot de número de visitantes por Destino")
+    st.markdown("---")
 
-    # Selector de temporada para el boxplot
+    # --- BOXPLOT ---
+    st.subheader("Distribución de Visitantes por Destino")
     temporada_boxplot = st.selectbox(
         "Selecciona la temporada para el boxplot:",
         options=data['Temporada'].unique(),
         key="boxplot_temporada"
     )
 
-    # Filtrar datos por la temporada seleccionada
     data_boxplot = data[data['Temporada'] == temporada_boxplot].groupby(['Departamento', 'Destino'])['Visitantes'].mean().reset_index()
 
-    # Crear boxplot interactivo con Plotly
     fig2 = px.box(
         data_boxplot,
         x="Destino",
@@ -143,10 +143,42 @@ else:
         showlegend=False
     )
 
-    fig2.update_traces(
-        marker=dict(size=6, opacity=0.7),
-        line=dict(width=2)
-    )
-
     st.plotly_chart(fig2, use_container_width=True)
-    st.caption(f"Muestra la distribución de visitantes entre diferentes destinos en temporada {temporada_boxplot}, cada punto representa un departamento específico")
+    st.caption(f"Muestra la dispersión de visitantes entre destinos durante la temporada {temporada_boxplot}.")
+
+    st.markdown("---")
+
+    # --- PIE CHARTS ---
+    st.subheader("Proporción de Visitantes")
+
+    col_pie1, col_pie2 = st.columns(2)
+
+    # Pie chart por temporada
+    visitantes_temporada = data.groupby("Temporada")["Visitantes"].sum().reset_index()
+    fig_pie1 = px.pie(
+        visitantes_temporada,
+        values="Visitantes",
+        names="Temporada",
+        title="Total de Visitantes por Temporada",
+        color_discrete_sequence=px.colors.sequential.OrRd  
+    )
+    fig_pie1.update_traces(textinfo='percent+label', pull=[0.05]*len(visitantes_temporada))
+
+    # Pie chart por destino
+    visitantes_destino = data.groupby("Destino")["Visitantes"].sum().reset_index().sort_values(by="Visitantes", ascending=False)
+    fig_pie2 = px.pie(
+        visitantes_destino,
+        values="Visitantes",
+        names="Destino",
+        title="Total de Visitantes por Destino",
+        color_discrete_sequence=px.colors.sequential.Viridis 
+    )
+    fig_pie2.update_traces(textinfo='percent+label', pull=[0.02]*len(visitantes_destino))
+
+    with col_pie1:
+        st.plotly_chart(fig_pie1, use_container_width=True)
+    with col_pie2:
+        st.plotly_chart(fig_pie2, use_container_width=True)
+
+    st.caption("Estos gráficos muestran la proporción total de visitantes según temporada y destino en todo el conjunto de datos.")
+

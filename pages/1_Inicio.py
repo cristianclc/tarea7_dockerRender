@@ -24,15 +24,22 @@ elif selected == "Mapa":
 else:
     st.set_page_config(page_title="Mapa Visitantes", layout="wide", initial_sidebar_state="collapsed")
     st.title("Bienvenido a la App Interactiva del Turismo en Colombia")
-
+    
     st.markdown("""
-    Esta aplicación permite **explorar y analizar datos de turismo nacional** en Colombia de manera sencilla e interactiva a 
-        través de gráficos, tablas y mapas dinámicos con el fin de identificar patrones y comparaciones entre destinos, temporadas y departamentos.
+    ---
+    ### **Explora, analiza y descubre**
+    Esta aplicación te permite **explorar y analizar datos de turismo nacional** en Colombia de forma **visual, dinámica e intuitiva**.  
+    A través de **gráficos interactivos, tablas comparativas y mapas geográficos**, podrás identificar **patrones, tendencias y diferencias** entre destinos, temporadas y departamentos.
 
-    ### Objetivos principales
-    - Visualizar el número de **visitantes por destino y temporada**.
-    - Analizar la **distribución por departamento y destino** mediante boxplots.
-    - Explorar un **mapa interactivo** con localización geográfica y filtros dinámicos.
+    ---
+    ### **Objetivos principales**
+    - **Visualizar** el número de visitantes por destino y temporada.  
+    - **Analizar** la distribución de visitantes por departamento y destino mediante gráficos y boxplots.  
+    - **Explorar** un mapa interactivo con filtros dinámicos y localización geográfica.  
 
-    Usa los menús laterales y los filtros para navegar entre secciones y personalizar tu análisis.
+    ---
+    ### **Cómo navegar**
+    Utiliza el **menú lateral** para moverte entre las secciones y personalizar tu análisis.  
+    Cada módulo ha sido diseñado para ofrecerte una **experiencia clara, fluida y atractiva**.  
+    ¡Empieza a explorar el turismo colombiano como nunca antes! 🇨🇴
     """)
